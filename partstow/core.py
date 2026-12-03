@@ -41,10 +41,15 @@ def utcnow() -> datetime:
 
 
 def database_url() -> str:
-    return os.getenv("PARTSTOW_DATABASE_URL", "sqlite:///./partstow.db")
+    from .config import load_server_config
+
+    return load_server_config().database_url
 
 
 def make_engine(url: str) -> Engine:
+    from .config import normalize_database_url
+
+    url = normalize_database_url(url)
     dialect = make_url(url).get_backend_name()
     if dialect == "mysql":
         return create_engine(url, isolation_level="READ COMMITTED", pool_pre_ping=True)

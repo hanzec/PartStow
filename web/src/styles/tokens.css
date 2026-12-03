@@ -1,0 +1,57 @@
+:root {
+  /* Surfaces — Warm Technical Drafting Paper */
+  --bg-canvas: #f5f4ef;
+  --bg-surface: #ffffff;
+  --bg-recessed: #efede5;
+  --bg-hover: #f8f7f3;
+  --bg-rail: #17211f;
+  --bg-rail-hover: #21302d;
+  --bg-rail-active: #0d5c54;
+
+  /* Ink */
+  --ink-primary: #181a1b;
+  --ink-secondary: #4e5358;
+  --ink-muted: #727880;
+  --ink-rail: #d8dfdd;
+  --ink-rail-muted: #8ea19d;
+
+  /* Borders & Hairlines */
+  --border-subtle: #e4e1d7;
+  --border-strong: #cbc6b8;
+  --border-focus: #0d5c54;
+
+  /* Brand & Semantic Accents — Solder-Mask Teal & Copper Trace */
+  --accent-primary: #0d5c54;
+  --accent-primary-hover: #09443e;
+  --accent-primary-soft: #e6f3f1;
+  --accent-primary-ink: #0a4942;
+
+  --status-success: #166534;
+  --status-success-soft: #e9f6ee;
+
+  --status-warning: #b85d19;
+  --status-warning-soft: #fdf2e6;
+
+  --status-danger: #b91c1c;
+  --status-danger-soft: #fef2f2;
+
+  --status-info: #1e4e79;
+  --status-info-soft: #ecf3fa;
+
+  /* Typography */
+  --font-sans: "Inter", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", "SF Mono", "Cascadia Mono", "Consolas", ui-monospace, monospace;
+
+  /* Radii & Shadows */
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 10px;
+  --shadow-xs: 0 1px 2px rgba(24, 26, 27, 0.04);
+  --shadow-sm: 0 2px 6px rgba(24, 26, 27, 0.06), 0 1px 2px rgba(24, 26, 27, 0.04);
+  --shadow-modal: 0 18px 48px rgba(17, 24, 23, 0.22);
+
+  /* Layout */
+  --rail-width: 232px;
+  --header-height: 56px;
+  --transition-fast: 140ms cubic-bezier(0.2, 0.6, 0.3, 1);
+}

@@ -1,0 +1,16 @@
+{
+  "name": "partstow-desktop",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "build:sidecar": "python3 scripts/build_sidecar.py",
+    "dev": "tauri dev",
+    "build": "node -e \"import('node:child_process').then(({execSync})=>{const bundles=process.platform==='linux'?' --bundles deb':'';execSync('python3 scripts/build_sidecar.py',{stdio:'inherit'});execSync('npx tauri build'+bundles,{stdio:'inherit'});})\"",
+    "test": "cargo test --manifest-path src-tauri/Cargo.toml",
+    "tauri": "tauri"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.13.0"
+  }
+}

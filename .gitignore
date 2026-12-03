@@ -9,3 +9,14 @@ __pycache__/
 *.db-wal
 build/
 dist/
+node_modules/
+web/dist/
+playwright-report/
+test-results/
+.playwright/
+
+# Desktop Tauri & PyInstaller artifacts
+desktop/.pyinstaller-build/
+desktop/src-tauri/binaries/
+desktop/src-tauri/target/
+desktop/src-tauri/gen/

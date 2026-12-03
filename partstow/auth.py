@@ -109,24 +109,46 @@ class AuthSettings:
 
     @classmethod
     def from_env(cls) -> AuthSettings:
+        from .config import load_server_config
+
+        cfg = load_server_config()
+
         def setting(key: str, default: str = "") -> str:
-            return os.getenv("PARTSTOW_" + key, default).strip()
+            env_key = "PARTSTOW_" + key
+            if env_key in os.environ:
+                return os.environ[env_key].strip()
+            cfg_val = cfg.auth_values.get(key)
+            if isinstance(cfg_val, str):
+                return cfg_val
+            return default
+
+        def list_setting(key: str) -> tuple[str, ...]:
+            env_key = "PARTSTOW_" + key
+            if env_key in os.environ:
+                return _split_list(os.environ[env_key].strip())
+            cfg_val = cfg.auth_values.get(key)
+            if isinstance(cfg_val, tuple):
+                return cfg_val
+            if isinstance(cfg_val, str):
+                return _split_list(cfg_val)
+            return ()
 
         return cls(
             mode=setting("AUTH_MODE", "local"),
             public_url=setting("PUBLIC_URL").rstrip("/"),
-            trusted_proxies=_split_list(setting("TRUSTED_PROXIES")),
-            eda_origins=_split_list(setting("EDA_ORIGINS")),
+            trusted_proxies=list_setting("TRUSTED_PROXIES"),
+            eda_origins=list_setting("EDA_ORIGINS"),
             client_id=setting("OAUTH_CLIENT_ID"),
             client_secret=setting("OAUTH_CLIENT_SECRET"),
             session_secret=setting("SESSION_SECRET"),
-            allowed_subjects=_split_list(setting("OAUTH_ALLOWED_SUBJECTS")),
+            allowed_subjects=list_setting("OAUTH_ALLOWED_SUBJECTS"),
             issuer=setting("OIDC_ISSUER"),
             authorize_url=setting("OAUTH_AUTHORIZE_URL"),
             token_url=setting("OAUTH_TOKEN_URL"),
             userinfo_url=setting("OAUTH_USERINFO_URL"),
             subject_field=setting("OAUTH_SUBJECT_FIELD", "id"),
             scope=setting("OAUTH_SCOPE"),
+            forward_logout_url=setting("FORWARD_LOGOUT_URL", "/outpost.goauthentik.io/sign_out"),
         )
 
     def __post_init__(self) -> None:
@@ -169,7 +191,13 @@ class AuthSettings:
                 for name in ("authorize_url", "token_url", "userinfo_url"):
                     _check_url(getattr(self, name), name)
 
-    def validate_bind(self, host: str) -> None:
+    def validate_bind(self, host: str, *, uds: str | None = None) -> None:
+        if uds is not None:
+            if not uds.strip():
+                raise ValueError("Unix domain socket path must not be empty")
+            if self.mode != "local":
+                raise ValueError("Unix domain socket binding requires local authentication mode")
+            return
         if self.mode == "local" and not _loopback_host(host):
             raise ValueError("Local authentication requires a loopback listen address")
 
@@ -191,6 +219,19 @@ def _peer_is_trusted(request: Request, settings: AuthSettings) -> bool:
     return any(address in ip_network(net) for net in settings.trusted_proxies)
 
 
+def _is_unix_socket_request(request: Request) -> bool:
+    if request.client is not None:
+        return False
+    server = request.scope.get("server")
+    return (
+        isinstance(server, tuple)
+        and len(server) == 2
+        and isinstance(server[0], str)
+        and bool(server[0])
+        and server[1] is None
+    )
+
+
 def _check_transport(request: Request, settings: AuthSettings) -> None:
     headers = request.headers.getlist("host")
     if len(headers) != 1:
@@ -204,7 +245,10 @@ def _check_transport(request: Request, settings: AuthSettings) -> None:
     except ValueError:
         raise HTTPException(400, "Invalid Host header") from None
     if settings.mode == "local":
-        if not _loopback_host(url.hostname) or not request.client or not _loopback_host(request.client.host):
+        peer_ok = (request.client is not None and _loopback_host(request.client.host)) or _is_unix_socket_request(
+            request
+        )
+        if not _loopback_host(url.hostname) or not peer_ok:
             raise HTTPException(403, "Local mode only accepts loopback requests")
     else:
         if host != urlsplit(settings.public_url).netloc.lower():
@@ -316,10 +360,18 @@ class Authentication:
         settings = self.settings
         try:
             _check_transport(request, settings)
+            is_web_static = (
+                getattr(request.app.state, "web_dir", None) is not None
+                and request.method in ("GET", "HEAD")
+                and not path.startswith("/api/")
+                and path not in ("/api", "/docs", "/redoc", "/openapi.json", "/health")
+            )
             if is_plugin:
                 preflight = request.method == "OPTIONS" and "access-control-request-method" in request.headers
                 if not preflight:
                     request.state.actor = await run_in_threadpool(_plugin_principal, request, settings)
+            elif is_web_static:
+                pass
             elif path in ("/api/auth/login", "/api/auth/callback") and settings.mode == "oauth":
                 pass
             else:
@@ -489,7 +541,8 @@ async def callback(request: Request, db: DB) -> Response:
     )
     db.commit()
     request.session.clear()
-    result = RedirectResponse("/docs", status_code=303)
+    target = "/" if getattr(request.app.state, "web_dir", None) else "/docs"
+    result = RedirectResponse(target, status_code=303)
     result.headers["Cache-Control"] = "no-store"
     result.set_cookie(
         SESSION_COOKIE, sid, max_age=SESSION_SECONDS, secure=True, httponly=True, samesite="lax"

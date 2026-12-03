@@ -1,0 +1,16 @@
+{
+  "name": "partstow-workspace",
+  "private": true,
+  "workspaces": [
+    "web",
+    "desktop"
+  ],
+  "scripts": {
+    "gen:types": "npm --workspace=web run gen:types",
+    "dev": "npm --workspace=web run dev",
+    "build": "npm --workspace=web run build",
+    "typecheck": "npm --workspace=web run typecheck",
+    "test": "npm --workspace=web run test",
+    "test:e2e": "npm --workspace=web run test:e2e"
+  }
+}
